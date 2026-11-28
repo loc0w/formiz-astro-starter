@@ -1,0 +1,16 @@
+{
+  "name": "formiz-astro-starter",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "Astro starter with a working contact form and lead tracking, powered by Formiz.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "astro": "astro"
+  },
+  "dependencies": {
+    "astro": "^7.4.13"
+  }
+}

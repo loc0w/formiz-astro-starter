@@ -1,0 +1,157 @@
+---
+// A contact form that sends every submission to Formiz:
+// you get an email, the lead is stored in your Formiz inbox, and on Pro you also get
+// Telegram/Slack alerts and can move leads through New → Contacted → Proposal → Won / Lost.
+//
+// Works without JavaScript (normal POST + redirect). With JavaScript it submits in place,
+// shows a loading state and an inline success message, and records UTM tags.
+import { formiz, projectTypes, budgets, site } from '../site.config';
+
+const key = formiz.accessKey?.trim();
+const configured = !!key && key.startsWith('fmz_') && key !== 'fmz_YOUR_ACCESS_KEY';
+const thankYouUrl = Astro.site ? new URL(formiz.thankYouPath, Astro.site).href : '';
+---
+
+<div class="form-card" id="contact-card">
+  {
+    !configured && (
+      <p class="setup-note" role="note">
+        <strong>Almost there:</strong> add your Formiz access key as <code>PUBLIC_FORMIZ_ACCESS_KEY</code>
+        (see <code>.env.example</code>). Get a free key at <a href="https://formiz.app">formiz.app</a>.
+      </p>
+    )
+  }
+
+  <form
+    id="contact-form"
+    action={formiz.endpoint}
+    method="POST"
+    data-thanks-path={formiz.thankYouPath}
+  >
+    <input type="hidden" name="access_key" value={key ?? ''} />
+    <input type="hidden" name="subject" value={formiz.subject} />
+    <input type="hidden" name="redirect" value={thankYouUrl} />
+    <input type="hidden" name="utm_source" />
+    <input type="hidden" name="utm_medium" />
+    <input type="hidden" name="utm_campaign" />
+    <!-- Honeypot: humans never see it, bots fill it in. Keep it. -->
+    <input
+      type="text"
+      name="_honey"
+      class="honey"
+      tabindex="-1"
+      autocomplete="off"
+      aria-hidden="true"
+    />
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="cf-name">Name</label>
+        <input id="cf-name" name="name" autocomplete="name" required />
+      </div>
+      <div class="field">
+        <label for="cf-email">Email</label>
+        <input id="cf-email" type="email" name="email" autocomplete="email" required />
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <div class="field">
+        <label for="cf-type">What do you need?</label>
+        <select id="cf-type" name="project_type" required>
+          <option value="">Choose one</option>
+          {projectTypes.map((t) => <option>{t}</option>)}
+        </select>
+      </div>
+      <div class="field">
+        <label for="cf-budget">Budget <span class="optional">(optional)</span></label>
+        <select id="cf-budget" name="budget">
+          <option value="">Choose a range</option>
+          {budgets.map((b) => <option>{b}</option>)}
+        </select>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="cf-message">Tell us about your project</label>
+      <textarea id="cf-message" name="message" rows="5" required minlength="10" maxlength="5000"
+      ></textarea>
+    </div>
+
+    <div class="form-footer">
+      <button type="submit" class="btn">Send message</button>
+      <p class="hint">{site.responseTime}</p>
+    </div>
+    <p class="form-status" role="status" aria-live="polite"></p>
+  </form>
+</div>
+
+<script>
+  const form = document.getElementById('contact-form') as HTMLFormElement | null;
+  const card = document.getElementById('contact-card');
+
+  if (form && card) {
+    const button = form.querySelector('button[type="submit"]') as HTMLButtonElement;
+    const status = form.querySelector('.form-status') as HTMLElement;
+    const params = new URLSearchParams(location.search);
+
+    // Keep UTM tags for the session so they survive navigation between pages.
+    for (const k of ['utm_source', 'utm_medium', 'utm_campaign']) {
+      try {
+        const v = params.get(k);
+        if (v) sessionStorage.setItem(k, v.slice(0, 200));
+        const field = form.elements.namedItem(k) as HTMLInputElement | null;
+        if (field) field.value = sessionStorage.getItem(k) ?? '';
+      } catch {}
+    }
+
+    // Absolute thank-you URL for the no-JS fallback when `site` is not set in astro.config.
+    const redirect = form.elements.namedItem('redirect') as HTMLInputElement;
+    if (!redirect.value) redirect.value = new URL(form.dataset.thanksPath || '/thanks', location.origin).href;
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      status.textContent = '';
+      status.classList.remove('error');
+
+      if (!form.checkValidity()) {
+        form.reportValidity();
+        return;
+      }
+      if (button.disabled) return;
+
+      button.disabled = true;
+      button.setAttribute('aria-busy', 'true');
+      button.textContent = 'Sending…';
+
+      try {
+        const res = await fetch(form.action, {
+          method: 'POST',
+          body: new FormData(form),
+          headers: { Accept: 'application/json' },
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data.success === false) throw new Error(data.message || 'Request failed');
+
+        card.innerHTML = `
+          <div class="success" tabindex="-1">
+            <div class="success-icon" aria-hidden="true">✓</div>
+            <h3>Thanks, message received!</h3>
+            <p>We will get back to you shortly. Check your inbox for a reply from us.</p>
+          </div>`;
+        (card.querySelector('.success') as HTMLElement).focus();
+        // Hook for analytics, e.g. GA4: gtag('event', 'generate_lead')
+        window.dispatchEvent(new CustomEvent('lead:submitted'));
+      } catch (err) {
+        status.textContent =
+          err instanceof Error && err.message !== 'Request failed'
+            ? `Could not send: ${err.message}`
+            : 'Something went wrong. Please try again or email us directly.';
+        status.classList.add('error');
+        button.disabled = false;
+        button.removeAttribute('aria-busy');
+        button.textContent = 'Send message';
+      }
+    });
+  }
+</script>

@@ -1,0 +1,97 @@
+---
+import Base from '../layouts/Base.astro';
+import ContactForm from '../components/ContactForm.astro';
+import { site, services, testimonials, faqs } from '../site.config';
+---
+
+<Base>
+  <section class="hero">
+    <div class="container hero-grid">
+      <div>
+        <p class="eyebrow">Design · Development · Growth</p>
+        <h1>{site.tagline}</h1>
+        <p class="lead">{site.description}</p>
+        <div class="hero-actions">
+          <a class="btn" href="#contact">Start a project</a>
+          <a class="btn btn-ghost" href="#services">See what we do</a>
+        </div>
+      </div>
+      <div class="hero-card" aria-hidden="true">
+        <div class="mock-head"><span></span><span></span><span></span></div>
+        <div class="mock-lead">
+          <p class="mock-label">New lead · just now</p>
+          <p class="mock-title">Redesign · $10k–25k</p>
+          <p class="mock-meta">Maya Lin · maya@linco.design</p>
+          <div class="mock-stages">
+            <span class="on">New</span><span>Contacted</span><span>Proposal</span><span>Won</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" class="section">
+    <div class="container">
+      <h2>What we do</h2>
+      <div class="cards">
+        {
+          services.map((s, i) => (
+            <article class="card">
+              <span class="num">0{i + 1}</span>
+              <h3>{s.title}</h3>
+              <p>{s.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="work" class="section alt">
+    <div class="container">
+      <h2>What clients say</h2>
+      <div class="quotes">
+        {
+          testimonials.map((t) => (
+            <figure class="quote">
+              <blockquote>“{t.quote}”</blockquote>
+              <figcaption>
+                <strong>{t.name}</strong>
+                <span>{t.role}</span>
+              </figcaption>
+            </figure>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <section id="contact" class="section">
+    <div class="container contact-grid">
+      <div>
+        <h2>Tell us about your project</h2>
+        <p class="lead">A few details help us reply with something useful, not just “thanks for reaching out”.</p>
+        <ul class="contact-list">
+          <li><span>Email</span><a href={`mailto:${site.email}`}>{site.email}</a></li>
+          <li><span>Phone</span><a href={`tel:${site.phone.replace(/[^+\d]/g, '')}`}>{site.phone}</a></li>
+          <li><span>Where</span>{site.location}</li>
+        </ul>
+      </div>
+      <ContactForm />
+    </div>
+  </section>
+
+  <section id="faq" class="section alt">
+    <div class="container narrow">
+      <h2>Questions</h2>
+      {
+        faqs.map((f) => (
+          <details class="faq">
+            <summary>{f.q}</summary>
+            <p>{f.a}</p>
+          </details>
+        ))
+      }
+    </div>
+  </section>
+</Base>
